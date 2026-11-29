@@ -170,7 +170,7 @@ async function icon(name, color, px = 256) {
   }
   box(s, 6.95, 1.2, 2.55, 2.95, H.lt2);
   txt(s, "Honest caveat", { x: 7.15, y: 1.38, w: 2.2, h: 0.3, fontSize: 14, bold: true, color: H.accent6 });
-  txt(s, "Labels were first drafted with AI help, then every row was reviewed and corrected by us. The set is small (100) and comes from one student's inbox, so results show feasibility, not a general benchmark.", { x: 7.15, y: 1.75, w: 2.2, h: 2.75, fontSize: 12, color: C.text2 });
+  txt(s, "Labels were first drafted with AI help, then reviewed by us. Dev: 100 emails from one inbox; held-out: 165 from two other members. Still small: feasibility, not a benchmark.", { x: 7.15, y: 1.75, w: 2.2, h: 2.75, fontSize: 12, color: C.text2 });
   note(s, PARTS[0], "To measure quality, we built a labelled test set from the hundred real emails. For every email we recorded the correct lane, the main action, whether a signup is needed, and the event or due date. We then ran the exact same prompt and validator that the add-in uses, ten emails per call. One caveat: our labels were drafted with AI help and then reviewed by us, and the set is small and from one inbox, so these numbers show feasibility rather than a benchmark.");
 
   // ================= 5. AI task formulation =================
@@ -454,7 +454,7 @@ async function icon(name, color, px = 256) {
   const lim = [
     ["Laptop", "Tested on Mac + Chrome only", "Verify Windows and the new Outlook desktop app"],
     ["MousePointerClick", "Manual selection of ≤10 emails", "Auto-brief the newest emails each morning"],
-    ["Database", "100 emails from one inbox", "Larger, multi-student test set with two independent labellers"],
+    ["Database", "265 emails, labellers disagree", "One shared labelling guide (deadline vs event date), more inboxes"],
     ["Cpu", "Cloud model sees email text", "Try a small local model to keep text on the device"],
   ];
   for (const [i, [ic, a, b]] of lim.entries()) {
@@ -464,7 +464,7 @@ async function icon(name, color, px = 256) {
     s.addImage({ data: await icon("ArrowRight", H.accent3), x: 4.9, y: y + 0.24, w: 0.28, h: 0.28 });
     txt(s, b, { x: 5.4, y: y + 0.1, w: 4.1, h: 0.55, fontSize: 14, color: C.text2, valign: "middle" });
   }
-  note(s, PARTS[3], "Our main limitations and what we would do next: we only verified the setup on Mac with Chrome; the student has to select emails by hand; our test set is small and from one inbox; and a cloud model sees the email text. Next steps would be a morning auto-brief, a bigger test set labelled by two people independently, and trying a small local model so text never leaves the laptop.");
+  note(s, PARTS[3], "Our main limitations and what we would do next: we only verified the setup on Mac with Chrome; the student has to select emails by hand; our test set is still small, and our labellers disagreed on whether an activity's date is the signup deadline or the event; and a cloud model sees the email text. Next steps would be a morning auto-brief, a shared labelling guide and more inboxes, and trying a small local model so text never leaves the laptop.");
 
   // ================= 15. Close =================
   s = pres.addSlide({ masterName: "DARK", sectionTitle: "Part 4 · Pros & limitations" });
