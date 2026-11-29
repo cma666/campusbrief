@@ -6,10 +6,10 @@
   "LIN Ka Yung"
  ],
  "errorNotes": [
-  "Quiz seat-plan changes (4 emails) read as plain notices, but they signal an upcoming quiz",
-  "Canvas digests and a new “AI discussion activity” blur coursework and events",
-  "The 11 wrong lanes come from only 5 distinct subjects, because Canvas sends duplicates",
-  "Signup missed 3 times (tug-of-war reminders, a nomination); never a false signup",
+  "Quiz seat-plan changes read as plain notices; our rule fixed them on dev but never fired on new emails",
+  "Labellers wrote an activity's signup deadline as its date; CampusBrief shows the event date",
+  "The 11 dev lane errors came from only 5 distinct subjects, because Canvas sends duplicates",
+  "Signup missed a few times, but never a false “register” flag across all 265 emails",
   "Two date bugs found and fixed: “21-22 Dec” read as the 22nd; “15:30-16:30” read as a time zone"
  ],
  "parts": [

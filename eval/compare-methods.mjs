@@ -80,14 +80,14 @@ function cDate(r){
 // ---------- scoring ----------
 function score(name,pred){
  let correct=0;const conf=Object.fromEntries(cats.map(a=>[a,Object.fromEntries(cats.map(b=>[b,0]))]));
- const signup={n:0,correct:0,falseYes:0},dates={n:0,correct:0,wrong:0,blank:0},extra={placed:0,placedOnNoDateEmail:0};
+ const signup={n:0,correct:0,falseYes:0},dates={n:0,correct:0,wrong:0,blank:0},extra={placed:0,placedOnNoDateEmail:0,placedOnNonEvent:0};
  for(const l of labels){
   const p=pred(l);
   conf[l.category][p.category]++;if(p.category===l.category)correct++;
   if(l.category==='activity'&&['Yes','No'].includes(l.signup)){signup.n++;if(p.signup===(l.signup==='Yes'))signup.correct++;if(p.signup&&l.signup==='No')signup.falseYes++;}
   const t=truthDate(l);
   if(t){dates.n++;if(!p.date)dates.blank++;else if(p.date===t)dates.correct++;else dates.wrong++;}
-  if(p.date){extra.placed++;if(!l.date)extra.placedOnNoDateEmail++;}
+  if(p.date){extra.placed++;if(!l.date||/^\s*(none|unknown|n\/a|-)?\s*$/i.test(String(l.date)))extra.placedOnNoDateEmail++;if(l.category==='notification'||l.category==='personal')extra.placedOnNonEvent++;}
  }
  const perClass=cats.map(c=>{const tp=conf[c][c],fp=cats.reduce((n,o)=>n+(o!==c?conf[o][c]:0),0),fn=cats.reduce((n,o)=>n+(o!==c?conf[c][o]:0),0);const pr=tp+fp?tp/(tp+fp):0,rc=tp+fn?tp/(tp+fn):0;return {category:c,support:tp+fn,precision:pr,recall:rc,f1:pr+rc?2*pr*rc/(pr+rc):0};});
  const present=perClass.filter(p=>p.support>0);
@@ -96,10 +96,15 @@ function score(name,pred){
 const A=score('A',l=>({category:aCategory.get(l.no),signup:aCategory.get(l.no)==='activity'&&signupRule.test(l.subject+' '+l.body),date:['activity','assignments'].includes(aCategory.get(l.no))?firstDate(l):null}));
 const B=score('B',l=>{const r=byNo.get(l.no);return {category:r.rawCategory,signup:r.rawCategory==='activity'&&(r.rawRegistration??r.registration),date:bDate(r)};});
 const C=score('C',l=>{const r=byNo.get(l.no);return {category:cCat(r),signup:cReg(r),date:cDate(r)};});
+// B0: naive "just call the API" baseline, if it has been run for this set.
+const naiveFile=new URL(MODE==='heldout'?'results-naive-team.json':'results-naive-dev.json',here);
+let B0=null;
+try{const nv=new Map(JSON.parse(await fs.readFile(naiveFile,'utf8')).results.map(r=>[r.no,r]));
+ B0=score('B0',l=>{const r=nv.get(l.no)||{};return {category:r.failed?'notification':r.category,signup:!!r.signup,date:r.date||null};});}catch{}
 const differ=labels.filter(l=>bDate(byNo.get(l.no))!==cDate(byNo.get(l.no))).map(l=>({no:l.no,subject:l.subject,B:bDate(byNo.get(l.no)),C:cDate(byNo.get(l.no)),truth:truthDate(l),labelDate:l.date}));
 const catDiff=labels.filter(l=>{const r=byNo.get(l.no);return r.rawCategory!==cCat(r);}).map(l=>{const r=byNo.get(l.no);return {no:l.no,subject:l.subject,label:l.category,B:r.rawCategory,C:cCat(r)};});
-const out={runAt:new Date().toISOString(),mode:MODE,n:labels.length,note:MODE==='heldout'?'Held-out: A trained on the original 100; B and C on stored DeepSeek answers for the team emails.':'Dev: A uses 5-fold cross-validation grouped by subject; B and C reuse the stored DeepSeek answers.',A,B,C,bVsC:differ,categoryChangedByRules:catDiff};
+const out={runAt:new Date().toISOString(),mode:MODE,n:labels.length,note:MODE==='heldout'?'Held-out: A trained on the original 100; B and C on stored DeepSeek answers for the team emails.':'Dev: A uses 5-fold cross-validation grouped by subject; B and C reuse the stored DeepSeek answers.',A,B0,B,C,bVsC:differ,categoryChangedByRules:catDiff};
 await fs.writeFile(new URL(MODE==='heldout'?'method-comparison-heldout.json':'method-comparison.json',here),JSON.stringify(out,null,1));
-for(const m of [A,B,C])console.log(m.method,'acc',(m.accuracy*100).toFixed(0)+'%','macroF1',m.macroF1.toFixed(2),'signup',m.signup.correct+'/'+m.signup.n,'falseYes',m.signup.falseYes,'dates',JSON.stringify(m.dates),'placed',JSON.stringify(m.extra),'F1',m.perClass.map(p=>p.category.slice(0,5)+':'+p.f1.toFixed(2)).join(' '));
+for(const m of [A,B0,B,C].filter(Boolean))console.log(m.method,'acc',(m.accuracy*100).toFixed(0)+'%','macroF1',m.macroF1.toFixed(2),'signup',m.signup.correct+'/'+m.signup.n,'falseYes',m.signup.falseYes,'dates',JSON.stringify(m.dates),'placed',JSON.stringify(m.extra),'F1',m.perClass.map(p=>p.category.slice(0,5)+':'+p.f1.toFixed(2)).join(' '));
 console.log('B vs C date differences:',JSON.stringify(differ,null,1));
 console.log('categories changed by rules:',JSON.stringify(catDiff,null,1));

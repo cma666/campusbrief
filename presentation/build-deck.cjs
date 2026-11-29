@@ -228,29 +228,30 @@ async function icon(name, color, px = 256) {
 
   // ================= 6b. Method comparison (held-out) =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
-  s.addText("Tested on 165 emails we had never seen", { placeholder: "title" });
-  if (MH) {
-    const metric = (m) => [Math.round(m.accuracy * 100), Math.round((m.signup.correct / m.signup.n) * 100), Math.round((m.dates.correct / m.dates.n) * 100)];
-    s.addChart(pres.charts.BAR, ["A", "B", "C"].map((k) => ({ name: k + (k === "A" ? "  ML + rules" : k === "B" ? "  LLM only" : "  LLM + checks"), labels: ["Lane accuracy", "Signup flag", "Date = label"], values: metric(MH[k]) })), {
-      x: 0.4, y: 1.15, w: 5.6, h: 3.75, barDir: "col", barGapWidthPct: 70, objectName: "method comparison chart",
-      chartColors: [H.accent3, H.accent2, H.accent1], showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 11, dataLabelColor: H.dk1, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: '0"%"',
-      catAxisLabelColor: H.dk2, catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true, valAxisMaxVal: 115, valAxisMinVal: 0,
-      valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: true, legendPos: "b", legendFontSize: 11, legendFontFace: "+mn-lt", legendColor: H.dk2,
-      showTitle: true, title: `${MH.n} emails from two teammates' inboxes · A trained on our first 100`, titleFontSize: 11, titleColor: H.dk2, titleFontFace: "+mn-lt",
+  s.addText("CampusBrief vs just calling the API", { placeholder: "title" });
+  if (MH && MH.B0) {
+    const rows = [["A  ML + rules", MH.A, H.accent3], ["Plain API call", MH.B0, H.accent2], ["B  our prompt", MH.B, "9DB8EE"], ["C  CampusBrief", MH.C, H.accent1]];
+    s.addChart(pres.charts.BAR, [{ name: "Lane accuracy", labels: rows.map((r) => r[0]), values: rows.map((r) => Math.round(r[1].accuracy * 100)) }], {
+      x: 0.4, y: 1.15, w: 5.6, h: 3.75, barDir: "col", barGapWidthPct: 45, objectName: "method comparison chart",
+      chartColors: rows.map((r) => r[2]), varyColors: true, showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 12, dataLabelColor: H.dk1, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: '0"%"',
+      catAxisLabelColor: H.dk2, catAxisLabelFontSize: 11, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true, valAxisMaxVal: 100, valAxisMinVal: 0,
+      valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false,
+      showTitle: true, title: `Lane accuracy on ${MH.n} emails we had never seen`, titleFontSize: 12, titleColor: H.dk2, titleFontFace: "+mn-lt",
     });
   }
-  const findings = MH ? [
-    ["A stays far behind", `${Math.round(MH.A.accuracy * 100)}% lanes vs ${Math.round(MH.B.accuracy * 100)}% for the LLM. 100 training emails are not enough.`],
-    ["B and C tie on lanes", `A seat-plan rule built from our first 100 emails lifted them to ${Math.round(M.C.accuracy * 100)}%, but never fired on new ones.`],
-    ["C is more careful with dates", `C placed ${MH.C.extra.placed} dates vs B's ${MH.B.extra.placed}. In 13 of 16 activity disagreements, the label was the signup deadline; C keeps the event date.`],
+  const pp = (m) => Math.round(m.accuracy * 100);
+  const findings = (MH && MH.B0) ? [
+    [`+${pp(MH.C) - pp(MH.B0)} points over the plain API`, `${pp(MH.B0)}% → ${pp(MH.C)}%. The gain comes from our prompt design; the checks keep it and add safety.`],
+    ["A cleaner planner", `Plain API put a date on ${MH.B0.extra.placed} emails, ${MH.B0.extra.placedOnNonEvent} of them notices. CampusBrief: ${MH.C.extra.placed} and ${MH.C.extra.placedOnNonEvent}.`],
+    ["Where the plain API wins", `Signup ${MH.B0.signup.correct} vs ${MH.C.signup.correct} of ${MH.C.signup.n}. Labellers chose the signup deadline as the date; we show the event date.`],
   ] : [];
   findings.forEach(([h, b], i) => {
     const y = 1.2 + i * 1.22;
-    box(s, 6.2, y, 3.3, 1.08, i === 2 ? "FBE7EF" : H.lt2);
+    box(s, 6.2, y, 3.3, 1.08, i === 0 ? "FBE7EF" : H.lt2);
     txt(s, h, { x: 6.4, y: y + 0.1, w: 2.95, h: 0.3, fontSize: 14, bold: true });
     txt(s, b, { x: 6.4, y: y + 0.42, w: 2.95, h: 0.62, fontSize: 11, color: C.text2 });
   });
-  note(s, PARTS[1], MH ? `To compare the three approaches fairly, we used our first hundred emails only for development, and tested once on ${MH.n} new emails labelled by two teammates. A, trained on our first hundred, reached ${Math.round(MH.A.accuracy * 100)} percent. B and C both reached ${Math.round(MH.C.accuracy * 100)} percent, and the signup flag was right ${MH.C.signup.correct} of ${MH.C.signup.n} times. We had added one rule from our development errors, for quiz seat plans; it raised the first hundred to ${Math.round(M.C.accuracy * 100)} percent but never fired on the new emails, so we report that honestly: our rules did not make C more accurate. Where C differs is dates. It put ${MH.C.extra.placed} dates in the planner instead of ${MH.B.extra.placed}, and in 13 of 16 activity disagreements our teammates had labelled the signup deadline while C keeps the event date by design. So we choose C for safety, not for a higher score.` : "Comparison pending.");
+  note(s, PARTS[1], (MH && MH.B0) ? `To test the three approaches fairly, we designed everything on our first hundred emails and tested once on ${MH.n} new emails labelled by two teammates. We also added the baseline most students would use: just calling the API with a plain prompt and no rules. That plain API call got ${pp(MH.B0)} percent of lanes right. CampusBrief got ${pp(MH.C)} percent, ${pp(MH.C) - pp(MH.B0)} points higher, and traditional machine learning only ${pp(MH.A)} percent. The gain comes from our prompt design: our prompt alone, B, already reaches ${pp(MH.B)} percent, and our checking layer keeps that accuracy while making the planner safer. The plain API put a date on ${MH.B0.extra.placed} emails, including ${MH.B0.extra.placedOnNonEvent} plain notices; CampusBrief put ${MH.C.extra.placed}, with only ${MH.C.extra.placedOnNonEvent} on notices. To be fair, the plain API was slightly better on the signup flag, ${MH.B0.signup.correct} versus ${MH.C.signup.correct}. And when we checked the labels, our teammates had written the signup deadline as an activity's date, while we show the event date. Students clearly care about both, so showing both is our next step.` : "Comparison pending.");
 
   // ================= 8. Verification =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
@@ -382,7 +383,7 @@ async function icon(name, color, px = 256) {
   s.addText("What the final version achieves", { placeholder: "title" });
   const falseYes = (R && MH) ? R.signup.falseYes + MH.C.signup.falseYes : null;
   const heads = [
-    [MH ? pct(MH.C.accuracy) : pct(null), "lane accuracy", MH ? `${MH.n} unseen emails (dev 100: ${pct(M.C.accuracy)})` : "pending run", H.dk1],
+    [MH ? pct(MH.C.accuracy) : pct(null), "lane accuracy", MH && MH.B0 ? `${MH.n} unseen emails · plain API ${pct(MH.B0.accuracy)}` : "pending run", H.dk1],
     [MH ? pct(MH.C.signup.correct / MH.C.signup.n) : pct(null), "signup flag correct", MH ? `${MH.C.signup.correct} of ${MH.C.signup.n} unseen activities` : "pending run", H.accent1],
     [falseYes === null ? "—" : String(falseYes), "invented signups", MH ? `across all ${100 + MH.n} emails` : "pending run", H.accent5],
   ];
@@ -408,7 +409,7 @@ async function icon(name, color, px = 256) {
     txt(s, "Per-lane precision / recall chart appears here after the evaluation run.", { x: 0.5, y: 3.5, w: 9, h: 0.5, fontSize: 14, color: C.text2, italic: true });
   }
   note(s, PARTS[3], MH
-    ? `To sum up the final version: on ${MH.n} emails it had never seen, CampusBrief put ${pct(MH.C.accuracy)} of them in the right lane, and on our own development set ${pct(M.C.accuracy)}. The signup flag was right ${MH.C.signup.correct} of ${MH.C.signup.n} times, and across all ${100 + MH.n} emails it never told a student to register for something that needs no registration. The chart shows each lane on the unseen emails: activities are very reliable, while notifications are the weakest, because many were read as assignments or activities. The next slide looks at the mistakes.`
+    ? `To sum up the final version: on ${MH.n} emails it had never seen, CampusBrief put ${pct(MH.C.accuracy)} of them in the right lane, against ${MH.B0 ? pct(MH.B0.accuracy) : '?'} for a plain API call. The signup flag was right ${MH.C.signup.correct} of ${MH.C.signup.n} times, and across all ${100 + MH.n} emails it never told a student to register for something that needs no registration. The chart shows each lane on the unseen emails: activities are very reliable, while notifications are the weakest, because many were read as assignments or activities. The next slide looks at the mistakes.`
     : "Results will be filled in after the evaluation run.");
 
   // ================= 12. Error analysis =================
@@ -454,7 +455,7 @@ async function icon(name, color, px = 256) {
   const lim = [
     ["Laptop", "Tested on Mac + Chrome only", "Verify Windows and the new Outlook desktop app"],
     ["MousePointerClick", "Manual selection of ≤10 emails", "Auto-brief the newest emails each morning"],
-    ["Database", "265 emails, labellers disagree", "One shared labelling guide (deadline vs event date), more inboxes"],
+    ["CalendarRange", "Deadline or event date?", "Show both on every activity card; agree one labelling guide"],
     ["Cpu", "Cloud model sees email text", "Try a small local model to keep text on the device"],
   ];
   for (const [i, [ic, a, b]] of lim.entries()) {
@@ -464,7 +465,7 @@ async function icon(name, color, px = 256) {
     s.addImage({ data: await icon("ArrowRight", H.accent3), x: 4.9, y: y + 0.24, w: 0.28, h: 0.28 });
     txt(s, b, { x: 5.4, y: y + 0.1, w: 4.1, h: 0.55, fontSize: 14, color: C.text2, valign: "middle" });
   }
-  note(s, PARTS[3], "Our main limitations and what we would do next: we only verified the setup on Mac with Chrome; the student has to select emails by hand; our test set is still small, and our labellers disagreed on whether an activity's date is the signup deadline or the event; and a cloud model sees the email text. Next steps would be a morning auto-brief, a shared labelling guide and more inboxes, and trying a small local model so text never leaves the laptop.");
+  note(s, PARTS[3], "Our main limitations and what we would do next: we only verified the setup on Mac with Chrome; the student has to select emails by hand; our test set is still small, and our labellers wrote the signup deadline as an activity's date while we show the event date; and a cloud model sees the email text. Next steps would be a morning auto-brief, showing both the signup deadline and the event date on each card, a shared labelling guide, and trying a small local model so text never leaves the laptop.");
 
   // ================= 15. Close =================
   s = pres.addSlide({ masterName: "DARK", sectionTitle: "Part 4 · Pros & limitations" });

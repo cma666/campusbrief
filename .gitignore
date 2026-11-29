@@ -4,6 +4,7 @@ eval/labels.json
 eval/results*.json
 eval/method-comparison*.json
 eval/labels-team.json
+eval/label-audit*
 
 # Local certificates and secrets
 certs/
