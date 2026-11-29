@@ -12,3 +12,6 @@ certs/
 
 node_modules
 .DS_Store
+
+# Report kit holds student IDs and emails; share it via Overleaf, not the public repo.
+report/
