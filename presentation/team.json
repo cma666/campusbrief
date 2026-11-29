@@ -1,0 +1,15 @@
+{
+ "members": [
+  "[Member 1 full name]",
+  "[Member 2 full name]",
+  "[Member 3 full name]",
+  "[Member 4 full name]"
+ ],
+ "errorNotes": [
+  "Quiz seat-plan changes (4 emails) read as plain notices, but they signal an upcoming quiz",
+  "Canvas digests and a new “AI discussion activity” blur coursework and events",
+  "The 11 wrong lanes come from only 5 distinct subjects, because Canvas sends duplicates",
+  "Signup missed 3 times (tug-of-war reminders, a nomination); never a false signup",
+  "Bug found and fixed: “21-22 December” was read as 22 Dec; 7 multi-day events now land on day one"
+ ]
+}

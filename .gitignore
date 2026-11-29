@@ -1,0 +1,13 @@
+# Real mailbox exports and labelled emails stay off GitHub (they contain real names).
+outputs/
+eval/labels.json
+eval/results*.json
+
+# Local certificates and secrets
+certs/
+*.key
+*.crt
+.env
+
+node_modules
+.DS_Store
