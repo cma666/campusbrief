@@ -30,3 +30,9 @@ test('A multi-day trip goes on its first day, never on the signup cutoff',()=>{
  assert.equal(checkedDigest(raw({dateQuote:'21-22 December 2026'}),mails).items[0].when,'2026-12-21');
  assert.equal(checkedDigest(raw({dateQuote:'13 November 2026'}),mails).items[0].when,null);
 });
+
+test('A time range is not read as a time zone offset',()=>{
+ assert.deepEqual(values('27 November 2026 (Friday) 15:30-16:30'),['2026-11-27T15:30+08:00']);
+ assert.deepEqual(values('12 November 2026, 10:00 - 11:00'),['2026-11-12T10:00+08:00']);
+ assert.deepEqual(values('2026-11-27T15:30+08:00'),['2026-11-27T15:30+08:00']);
+});

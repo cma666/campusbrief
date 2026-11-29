@@ -1,5 +1,5 @@
 import {dateMentions} from './dates.js';
-import {cardText,activityCategory,gradeNoticeCategory,supportsEventDate} from './card-evidence.js';
+import {cardText,activityCategory,assessmentCategory,gradeNoticeCategory,supportsEventDate} from './card-evidence.js';
 export const LIMIT = 10;
 export const TEXT_LIMIT = 3000;
 export function digestInput(messages) {
@@ -44,7 +44,7 @@ export function checkedDigest(raw,messages) {
   if(!text(item.title,200)||!text(item.summary,650))throw new BriefFormatError('card_text','A card is missing a usable English title or summary. Refresh to retry.');
   seen.add(item.source);
   const mail=input[item.source-1],quote=item.dateQuote;
-  category=gradeNoticeCategory(activityCategory(category,mail),mail);
+  category=gradeNoticeCategory(assessmentCategory(activityCategory(category,mail),mail),mail);
   let when=null;
   if(['activity','assignments'].includes(category)&&typeof quote==='string'&&quote.length<=180&&quote.trim()&&[mail.subject,mail.body].some(s=>s.includes(quote))){
    const dates=dateMentions(quote,mail.at);

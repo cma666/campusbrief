@@ -2,7 +2,8 @@
 outputs/
 eval/labels.json
 eval/results*.json
-eval/method-comparison.json
+eval/method-comparison*.json
+eval/labels-team.json
 
 # Local certificates and secrets
 certs/

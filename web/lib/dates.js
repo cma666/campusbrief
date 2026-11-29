@@ -53,7 +53,8 @@ export function dateMentions(text,sent){
     let h=time[6]?(time[6].toLowerCase()==='noon'?12:0):Number(time[1]||time[4]),minute=Number(time[2]||0),ampm=time[3]||time[5];
     if(ampm){if(h<1||h>12)throw new Error('Invalid clock time.');h=h%12+(ampm.toLowerCase().replace(/\./g,'')==='pm'?12:0);}
     if(h>23||minute>59)throw new Error('Invalid clock time.');
-    const rest=tail.slice(time[0].length),offset=rest.match(/^\s*([+-]\d{2}:?\d{2})\b/),utc=/^\s*(UTC|GMT|Z)\b/i.test(rest);
+    // A numeric offset only follows an ISO time ("T15:30+08:00"). In prose, "15:30-16:30" is a time range, not UTC-16:30.
+    const rest=tail.slice(time[0].length),offset=/^[\s,]*T/.test(time[0])?rest.match(/^([+-]\d{2}:?\d{2})\b/):null,utc=/^\s*(UTC|GMT|Z)\b/i.test(rest);
     if(/^\s*(?:UTC|GMT)[+-]/i.test(rest)||/^\s*(?:PST|PDT|EST|EDT|CST|CDT|BST|CET|CEST|IST|JST|AEST|AEDT)\b/i.test(rest))throw new Error('Time zone needs manual confirmation.');
     const zone=offset?offset[1].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2'):utc?'Z':'+08:00';
     value=normalizeDeadline(`${f.date}T${pad(h)}:${pad(minute)}${zone}`);

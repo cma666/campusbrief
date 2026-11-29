@@ -24,12 +24,19 @@ To evaluate, `eval/run-eval.sh` sends 100 hand-labelled school emails to DeepSee
 
 The labelled emails come from a real inbox and contain staff names, so `eval/labels.json` and `eval/results*.json` are git-ignored. Ask the group for a copy.
 
-`eval/compare-methods.mjs` compares the three Phase 1 approaches on the same emails, without any API calls. A (Naive Bayes + rules, 5-fold cross-validation grouped by subject): 49% lane accuracy. B (LLM only) and C (LLM + our checks): 89% each, because on this set our checks never had to change an answer. We chose C for safety, not accuracy.
+`eval/compare-methods.mjs` compares the three Phase 1 approaches without any API calls. `MODE=heldout` scores the held-out set.
 
-Results for C (100 emails):
-- Lane accuracy: 89%
-- Signup flag: 45/48
-- Dates on the exact day: 26/33 as tested, 33/33 after fixing date ranges such as "21-22 December"
+We used our first 100 emails as the dev set for designing rules, then tested once on 165 held-out emails labelled by two other members:
+
+| | A (Naive Bayes + rules) | B (LLM only) | C (LLM + our checks) |
+|---|---|---|---|
+| Lane accuracy, dev (100) | 49% | 89% | 93% |
+| Lane accuracy, held-out (165) | 69% | 81% | 81% |
+| Signup flag, held-out | 51/71 | 66/71 | 66/71 |
+
+The quiz seat-plan rule fixed the dev examples but never fired on the held-out set. C differs from B mainly in placing fewer dates (92 vs 101). We chose C for safety, not accuracy.
+
+Two date-parser bugs found during evaluation are fixed and covered by tests: "21-22 December" was read as the 22nd, and "15:30-16:30" was read as a UTC-16:30 time zone.
 
 ## Editing the slides
 

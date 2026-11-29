@@ -10,7 +10,7 @@
   "Canvas digests and a new “AI discussion activity” blur coursework and events",
   "The 11 wrong lanes come from only 5 distinct subjects, because Canvas sends duplicates",
   "Signup missed 3 times (tug-of-war reminders, a nomination); never a false signup",
-  "Bug found and fixed: “21-22 December” was read as 22 Dec; 7 multi-day events now land on day one"
+  "Two date bugs found and fixed: “21-22 Dec” read as the 22nd; “15:30-16:30” read as a time zone"
  ],
  "parts": [
   {

@@ -50,6 +50,16 @@ export function activityCategory(category,mail){
  const source=mail.subject+'\n'+mail.body;
  return category==='notification'&&eventTopic.test(source)&&attendance.test(source)?'activity':category;
 }
+// Seat plans, venues and room changes for a quiz or exam announce an upcoming
+// assessment, even when they read like a plain notice. Released marks are handled
+// afterwards by gradeNoticeCategory and still end up as notifications.
+const assessment=/\b(?:quiz(?:zes)?|exams?|examinations?|mid-?terms?|final exams?)\b/i;
+const logistics=/\b(?:seat(?:ing)?(?: plan| arrangement| number)?s?|venues?|rooms?|classrooms?|locations?|exam timetable|arrangements?)\b/i;
+export function assessmentCategory(category,mail){
+ if(category!=='notification')return category;
+ const parts=[mail.subject,...mail.body.split(/[.!?\n]+/)];
+ return parts.some(p=>assessment.test(p)&&logistics.test(p))?'assignments':category;
+}
 // A published mark is information about completed work. New assessment duties
 // take precedence, even when the same message also announces results.
 export function gradeNoticeCategory(category,mail){

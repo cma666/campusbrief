@@ -6,7 +6,8 @@ import {digestPayload,checkedDigest} from '../web/lib/inbox-digest.js';
 import {dateMentions} from '../web/lib/dates.js';
 
 const here=new URL('.',import.meta.url);
-const labels=JSON.parse(await fs.readFile(new URL('labels.json',here),'utf8'));
+const LABELS=process.env.LABELS||'labels.json',OUT=process.env.OUT||'results.json';
+const labels=JSON.parse(await fs.readFile(new URL(LABELS,here),'utf8')).map((l,i)=>({...l,no:i+1}));
 let key=process.env.DEEPSEEK_API_KEY||'';
 if(!key){const {createInterface}=await import('node:readline');const rl=createInterface({input:process.stdin});key=await new Promise(r=>rl.once('line',l=>{rl.close();r(l.trim());}));}
 if(!key){console.error('No key provided.');process.exit(1);}
@@ -28,7 +29,7 @@ for(let s=0;s<labels.length;s+=BATCH){
    for(const item of checked.items){
     const label=group[item.source-1],rawItem=raw.items.find(i=>i.source===item.source);
     results.push({no:label.no,subject:label.subject,label:label.category,labelSignup:label.signup,labelDate:label.date,
-     rawCategory:String(rawItem.category).trim().toLowerCase(),category:item.category,registration:item.registration,when:item.when,
+     rawCategory:String(rawItem.category).trim().toLowerCase(),rawRegistration:rawItem.registration===true,category:item.category,registration:item.registration,when:item.when,
      dateQuote:rawItem.dateQuote??null,title:item.title,summary:item.summary});
    }
    break;
@@ -73,5 +74,5 @@ const summary={runAt:new Date().toISOString(),emails:labels.length,scored:scored
  categoryAccuracy:acc('category'),rawModelAccuracy:acc('rawCategory'),guardrailChanged:scored.filter(r=>r.rawCategory!==r.category).length,
  perClass,confusion,signup,dates,usage,latencyMs:{median:latencies[Math.floor(latencies.length/2)],max:latencies.at(-1)},
  errors:scored.filter(r=>r.category!==r.label).map(r=>({no:r.no,subject:r.subject,label:r.label,got:r.category,raw:r.rawCategory}))};
-await fs.writeFile(new URL('results.json',here),JSON.stringify({summary,batches,results},null,1));
+await fs.writeFile(new URL(OUT,here),JSON.stringify({summary,batches,results},null,1));
 console.log(JSON.stringify({...summary,errors:summary.errors.length},null,1));

@@ -14,6 +14,8 @@ const resultsFile = path.join(here, "..", "eval", "results.json");
 const R = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, "utf8")).summary : null;
 const cmpFile = path.join(here, "..", "eval", "method-comparison.json");
 const M = fs.existsSync(cmpFile) ? JSON.parse(fs.readFileSync(cmpFile, "utf8")) : null;
+const heldFile = path.join(here, "..", "eval", "method-comparison-heldout.json");
+const MH = fs.existsSync(heldFile) ? JSON.parse(fs.readFileSync(heldFile, "utf8")) : null;
 
 const THEME = {
   name: "CampusBrief",
@@ -224,23 +226,23 @@ async function icon(name, color, px = 256) {
   }
   note(s, PARTS[1], "In Phase 1 we proposed three approaches. A is traditional machine learning: a classifier trained on labelled emails, plus keyword and date rules. B is a prompted large language model: DeepSeek reads each email with written instructions, with no training at all. C is our preferred design: the same model as B, but our own code checks every card against the original email before it is saved. In the proposal we promised to compare all three on the same test emails, so that is what we did.");
 
-  // ================= 6b. Method comparison =================
+  // ================= 6b. Method comparison (held-out) =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
-  s.addText("Same 100 emails, three approaches", { placeholder: "title" });
-  if (M) {
+  s.addText("Tested on 165 emails we had never seen", { placeholder: "title" });
+  if (MH) {
     const metric = (m) => [Math.round(m.accuracy * 100), Math.round((m.signup.correct / m.signup.n) * 100), Math.round((m.dates.correct / m.dates.n) * 100)];
-    s.addChart(pres.charts.BAR, ["A", "B", "C"].map((k) => ({ name: k + (k === "A" ? "  ML + rules" : k === "B" ? "  LLM only" : "  LLM + checks"), labels: ["Lane accuracy", "Signup flag", "Date on exact day"], values: metric(M[k]) })), {
+    s.addChart(pres.charts.BAR, ["A", "B", "C"].map((k) => ({ name: k + (k === "A" ? "  ML + rules" : k === "B" ? "  LLM only" : "  LLM + checks"), labels: ["Lane accuracy", "Signup flag", "Date = label"], values: metric(MH[k]) })), {
       x: 0.4, y: 1.15, w: 5.6, h: 3.75, barDir: "col", barGapWidthPct: 70, objectName: "method comparison chart",
       chartColors: [H.accent3, H.accent2, H.accent1], showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 11, dataLabelColor: H.dk1, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: '0"%"',
       catAxisLabelColor: H.dk2, catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true, valAxisMaxVal: 115, valAxisMinVal: 0,
       valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: true, legendPos: "b", legendFontSize: 11, legendFontFace: "+mn-lt", legendColor: H.dk2,
-      showTitle: true, title: "A: 5-fold cross-validation · dates scored with our fixed parser", titleFontSize: 11, titleColor: H.dk2, titleFontFace: "+mn-lt",
+      showTitle: true, title: `${MH.n} emails from two teammates' inboxes · A trained on our first 100`, titleFontSize: 11, titleColor: H.dk2, titleFontFace: "+mn-lt",
     });
   }
-  const findings = M ? [
-    ["A learns too little", `${Math.round(M.A.accuracy * 100)}% lanes, close to always guessing “activity”. About 80 training emails per fold is not enough.`],
-    ["B and C tie on accuracy", "On these emails our checks never had to change an answer, so B and C score the same."],
-    ["We still ship C", "B would put an invented or cutoff date straight into the planner; C blocks it (covered by our tests)."],
+  const findings = MH ? [
+    ["A stays far behind", `${Math.round(MH.A.accuracy * 100)}% lanes vs ${Math.round(MH.B.accuracy * 100)}% for the LLM. 100 training emails are not enough.`],
+    ["B and C tie on lanes", `A seat-plan rule built from our first 100 emails lifted them to ${Math.round(M.C.accuracy * 100)}%, but never fired on new ones.`],
+    ["C is more careful with dates", `C placed ${MH.C.extra.placed} dates vs B's ${MH.B.extra.placed}. In 13 of 16 activity disagreements, the label was the signup deadline; C keeps the event date.`],
   ] : [];
   findings.forEach(([h, b], i) => {
     const y = 1.2 + i * 1.22;
@@ -248,7 +250,7 @@ async function icon(name, color, px = 256) {
     txt(s, h, { x: 6.4, y: y + 0.1, w: 2.95, h: 0.3, fontSize: 14, bold: true });
     txt(s, b, { x: 6.4, y: y + 0.42, w: 2.95, h: 0.62, fontSize: 11, color: C.text2 });
   });
-  note(s, PARTS[1], M ? `Here is the comparison on the same hundred emails. For A we trained a Naive Bayes classifier with five-fold cross-validation, keeping duplicate emails in the same fold so they cannot leak from training into testing. A only reached ${Math.round(M.A.accuracy * 100)} percent, close to always guessing activity, because a hundred emails are far too few to learn from. B and C both reached ${Math.round(M.C.accuracy * 100)} percent, the signup flag was right ${M.C.signup.correct} out of ${M.C.signup.n} times, and every checkable date landed on the right day. An honest finding: B and C tie, because on these emails our checks never had to step in. We still choose C, not because it is more accurate, but because it is safer: when the model does quote a date that is not in the email, or a signup cutoff, B would put it in the planner and C blocks it. Our unit tests cover exactly those cases.` : "Comparison pending.");
+  note(s, PARTS[1], MH ? `To compare the three approaches fairly, we used our first hundred emails only for development, and tested once on ${MH.n} new emails labelled by two teammates. A, trained on our first hundred, reached ${Math.round(MH.A.accuracy * 100)} percent. B and C both reached ${Math.round(MH.C.accuracy * 100)} percent, and the signup flag was right ${MH.C.signup.correct} of ${MH.C.signup.n} times. We had added one rule from our development errors, for quiz seat plans; it raised the first hundred to ${Math.round(M.C.accuracy * 100)} percent but never fired on the new emails, so we report that honestly: our rules did not make C more accurate. Where C differs is dates. It put ${MH.C.extra.placed} dates in the planner instead of ${MH.B.extra.placed}, and in 13 of 16 activity disagreements our teammates had labelled the signup deadline while C keeps the event date by design. So we choose C for safety, not for a higher score.` : "Comparison pending.");
 
   // ================= 8. Verification =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
@@ -377,12 +379,12 @@ async function icon(name, color, px = 256) {
   // ================= 11. Results headline =================
   pres.addSection({ title: "Part 4 · Pros & limitations" });
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 4 · Pros & limitations" });
-  s.addText("Results on 100 real emails", { placeholder: "title" });
-  const dPrec = R && R.dates.correct + R.dates.wrong ? R.dates.correct / (R.dates.correct + R.dates.wrong) : null;
+  s.addText("What the final version achieves", { placeholder: "title" });
+  const falseYes = (R && MH) ? R.signup.falseYes + MH.C.signup.falseYes : null;
   const heads = [
-    [pct(R?.categoryAccuracy), "lane accuracy", R ? `${Math.round(R.categoryAccuracy * R.scored)} of ${R.scored} emails` : "pending run", H.dk1],
-    [pct(R && R.signup.n ? R.signup.correct / R.signup.n : null), "signup flag correct", R ? `${R.signup.n} activities with a clear label` : "pending run", H.accent1],
-    [R ? `${pct(R.datesStrict.correct / R.datesStrict.n)}→${pct(R.datesAfterFix.correct / R.datesAfterFix.n)}` : pct(null), "dates on the exact day", R ? `${R.datesStrict.correct}/${R.datesStrict.n} as tested; ${R.datesAfterFix.correct}/${R.datesAfterFix.n} after our range fix` : "pending run", H.accent5],
+    [MH ? pct(MH.C.accuracy) : pct(null), "lane accuracy", MH ? `${MH.n} unseen emails (dev 100: ${pct(M.C.accuracy)})` : "pending run", H.dk1],
+    [MH ? pct(MH.C.signup.correct / MH.C.signup.n) : pct(null), "signup flag correct", MH ? `${MH.C.signup.correct} of ${MH.C.signup.n} unseen activities` : "pending run", H.accent1],
+    [falseYes === null ? "—" : String(falseYes), "invented signups", MH ? `across all ${100 + MH.n} emails` : "pending run", H.accent5],
   ];
   heads.forEach(([big, label, sub, col], i) => {
     const x = 0.5 + i * 3.05;
@@ -391,8 +393,8 @@ async function icon(name, color, px = 256) {
     txt(s, label, { x: x + 0.25, y: 2.15, w: 2.4, h: 0.35, fontSize: 14, bold: true });
     txt(s, sub, { x: x + 0.25, y: 2.5, w: 2.45, h: 0.45, fontSize: 12, color: C.text2 });
   });
-  if (R) {
-    const pc = R.perClass.filter((p) => p.support > 1);
+  if (MH) {
+    const pc = MH.C.perClass.filter((p) => p.support >= 10);
     s.addChart(pres.charts.BAR, [
       { name: "Precision", labels: pc.map((p) => CAT[p.category].label), values: pc.map((p) => Math.round(p.precision * 100)) },
       { name: "Recall", labels: pc.map((p) => CAT[p.category].label), values: pc.map((p) => Math.round(p.recall * 100)) },
@@ -405,8 +407,8 @@ async function icon(name, color, px = 256) {
   } else {
     txt(s, "Per-lane precision / recall chart appears here after the evaluation run.", { x: 0.5, y: 3.5, w: 9, h: 0.5, fontSize: 14, color: C.text2, italic: true });
   }
-  note(s, PARTS[3], R
-    ? `Here are our results on all one hundred emails. The lane was correct for ${pct(R.categoryAccuracy)} of them. Notifications and activities are very reliable; assignments are the hard case, which I will explain on the next slide. The signup flag was right for ${R.signup.correct} of ${R.signup.n} activities, and it never claimed a signup that did not exist. For the ${R.datesStrict.n} emails with one clear event or due date, ${R.datesStrict.correct} landed on exactly the right day as tested. All ${R.datesStrict.wrong} misses were multi-day events, like 21 to 22 December, placed on their last day instead of the first. We fixed the parser, replayed the same model answers through it, and got ${R.datesAfterFix.correct} out of ${R.datesAfterFix.n}. The whole run used about ${Math.round((R.usage.prompt + R.usage.completion) / 1000)} thousand tokens, and each batch of ten emails took about ${(R.latencyMs.median / 1000).toFixed(1)} seconds.`
+  note(s, PARTS[3], MH
+    ? `To sum up the final version: on ${MH.n} emails it had never seen, CampusBrief put ${pct(MH.C.accuracy)} of them in the right lane, and on our own development set ${pct(M.C.accuracy)}. The signup flag was right ${MH.C.signup.correct} of ${MH.C.signup.n} times, and across all ${100 + MH.n} emails it never told a student to register for something that needs no registration. The chart shows each lane on the unseen emails: activities are very reliable, while notifications are the weakest, because many were read as assignments or activities. The next slide looks at the mistakes.`
     : "Results will be filled in after the evaluation run.");
 
   // ================= 12. Error analysis =================
@@ -418,12 +420,12 @@ async function icon(name, color, px = 256) {
       x: 0.5, y: 1.15, w: 4.3, h: 2.2, barDir: "bar", objectName: "assignment lane chart", catAxisOrientation: "maxMin",
       chartColors: [H.accent2, H.accent3, H.accent1], varyColors: true, showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 12, dataLabelColor: H.dk1, dataLabelFontFace: "+mn-lt",
       catAxisLabelColor: H.dk2, catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false,
-      showTitle: true, title: `Where the ${R.perClass.find((p) => p.category === "assignments").support} real assignment emails went`, titleFontSize: 12, titleColor: H.dk2, titleFontFace: "+mn-lt",
+      showTitle: true, title: `First dev run: where the ${R.perClass.find((p) => p.category === "assignments").support} assignment emails went`, titleFontSize: 12, titleColor: H.dk2, titleFontFace: "+mn-lt",
     });
     box(s, 0.5, 3.55, 4.3, 1.35, H.lt2);
     txt(s, [
-      { text: `${R.guardrailChanged} cards relabelled, ${R.validatorRejections.length} batches rejected`, options: { fontSize: 15, bold: true, color: H.dk1, breakLine: true } },
-      { text: "On this set the checks never had to fire. They are a safety net; the accuracy came from the prompt.", options: { fontSize: 12, color: H.dk2 } },
+      { text: `Rules changed ${M ? M.categoryChangedByRules.length : "?"} dev cards, ${MH ? MH.categoryChangedByRules.length : "?"} unseen`, options: { fontSize: 15, bold: true, color: H.dk1, breakLine: true } },
+      { text: "The seat-plan rule fixed our own examples but did not transfer. The checks are a safety net, not the source of accuracy.", options: { fontSize: 12, color: H.dk2 } },
     ], { x: 0.75, y: 3.7, w: 3.9, h: 1.1 });
   }
   const errs = team.errorNotes || [];
