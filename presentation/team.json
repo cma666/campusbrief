@@ -1,9 +1,9 @@
 {
  "members": [
-  "[Member 1 full name]",
-  "[Member 2 full name]",
-  "[Member 3 full name]",
-  "[Member 4 full name]"
+  "CHEN Mingan",
+  "LIN Wenyu",
+  "GU Tong",
+  "LIN Ka Yung"
  ],
  "errorNotes": [
   "Quiz seat-plan changes (4 emails) read as plain notices, but they signal an upcoming quiz",
@@ -11,5 +11,23 @@
   "The 11 wrong lanes come from only 5 distinct subjects, because Canvas sends duplicates",
   "Signup missed 3 times (tug-of-war reminders, a nomination); never a false signup",
   "Bug found and fixed: “21-22 December” was read as 22 Dec; 7 multi-day events now land on day one"
+ ],
+ "parts": [
+  {
+   "title": "Problem & data",
+   "speaker": null
+  },
+  {
+   "title": "Three approaches",
+   "speaker": "CHEN Mingan"
+  },
+  {
+   "title": "Live demo",
+   "speaker": null
+  },
+  {
+   "title": "Pros & limitations",
+   "speaker": null
+  }
  ]
 }

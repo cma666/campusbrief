@@ -24,7 +24,9 @@ To evaluate, `eval/run-eval.sh` sends 100 hand-labelled school emails to DeepSee
 
 The labelled emails come from a real inbox and contain staff names, so `eval/labels.json` and `eval/results*.json` are git-ignored. Ask the group for a copy.
 
-Results (100 emails):
+`eval/compare-methods.mjs` compares the three Phase 1 approaches on the same emails, without any API calls. A (Naive Bayes + rules, 5-fold cross-validation grouped by subject): 49% lane accuracy. B (LLM only) and C (LLM + our checks): 89% each, because on this set our checks never had to change an answer. We chose C for safety, not accuracy.
+
+Results for C (100 emails):
 - Lane accuracy: 89%
 - Signup flag: 45/48
 - Dates on the exact day: 26/33 as tested, 33/33 after fixing date ranges such as "21-22 December"
