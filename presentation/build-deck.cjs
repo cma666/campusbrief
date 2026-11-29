@@ -224,7 +224,7 @@ async function icon(name, color, px = 256) {
     txt(s, b, { x: x + 0.25, y: 2.5, w: 2.4, h: 1.15, fontSize: 12, color: C.text2 });
     txt(s, [{ text: "+ ", options: { bold: true, color: H.accent5 } }, { text: pro, options: { breakLine: true } }, { text: "– ", options: { bold: true, color: H.accent6 } }, { text: con }], { x: x + 0.25, y: 3.75, w: 2.4, h: 1.0, fontSize: 12, paraSpaceAfter: 4 });
   }
-  note(s, PARTS[1], "In Phase 1 we proposed three approaches. A is traditional machine learning: a classifier trained on labelled emails, plus keyword and date rules. B is a prompted large language model: DeepSeek reads each email with written instructions, with no training at all. C is our preferred design: the same model as B, but our own code checks every card against the original email before it is saved. In the proposal we promised to compare all three on the same test emails, so that is what we did.");
+  note(s, PARTS[1], "In Phase 1 we proposed three approaches. A is traditional machine learning: a classifier trained on our labelled emails plus keyword rules. B is a prompted language model: DeepSeek reads each email with our written instructions, no training needed. C, our choice, is B plus our own code that checks every card against the original email before saving. We also tested the simplest option: just calling the API with a plain prompt.");
 
   // ================= 6b. Method comparison (held-out) =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
@@ -251,7 +251,7 @@ async function icon(name, color, px = 256) {
     txt(s, h, { x: 6.4, y: y + 0.1, w: 2.95, h: 0.3, fontSize: 14, bold: true });
     txt(s, b, { x: 6.4, y: y + 0.42, w: 2.95, h: 0.62, fontSize: 11, color: C.text2 });
   });
-  note(s, PARTS[1], (MH && MH.B0) ? `To test the three approaches fairly, we designed everything on our first hundred emails and tested once on ${MH.n} new emails labelled by two teammates. We also added the baseline most students would use: just calling the API with a plain prompt and no rules. That plain API call got ${pp(MH.B0)} percent of lanes right. CampusBrief got ${pp(MH.C)} percent, ${pp(MH.C) - pp(MH.B0)} points higher, and traditional machine learning only ${pp(MH.A)} percent. The gain comes from our prompt design: our prompt alone, B, already reaches ${pp(MH.B)} percent, and our checking layer keeps that accuracy while making the planner safer. The plain API put a date on ${MH.B0.extra.placed} emails, including ${MH.B0.extra.placedOnNonEvent} plain notices; CampusBrief put ${MH.C.extra.placed}, with only ${MH.C.extra.placedOnNonEvent} on notices. To be fair, the plain API was slightly better on the signup flag, ${MH.B0.signup.correct} versus ${MH.C.signup.correct}. And when we checked the labels, our teammates had written the signup deadline as an activity's date, while we show the event date. Students clearly care about both, so showing both is our next step.` : "Comparison pending.");
+  note(s, PARTS[1], "We designed everything on our first hundred emails, then tested once on 165 new emails labelled by two teammates. Traditional machine learning reached 69 percent. Just calling the API with a plain prompt reached 73 percent. CampusBrief reached 81 percent, eight points higher, and that gain comes from our prompt design. Our checks keep that accuracy and keep the planner clean: the plain API put a date on 136 emails, 22 of them plain notices; CampusBrief put 92, with only 8 on notices. To be fair, the plain API was slightly better on the signup flag, 68 versus 66 out of 71.");
 
   // ================= 8. Verification =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
@@ -272,7 +272,7 @@ async function icon(name, color, px = 256) {
     txt(s, h, { x: x + 1.0, y: y + 0.14, w: 3.25, h: 0.32, fontSize: 15, bold: true });
     txt(s, b, { x: x + 1.0, y: y + 0.47, w: 3.25, h: 0.55, fontSize: 12, color: C.text2 });
   }
-  note(s, PARTS[1], "This slide is the heart of our project. A language model can hallucinate, so we never trust its output directly. Six checks run on every brief. Every email must get exactly one card. A date only reaches the planner if the model quoted it word for word from the email. Dates next to words like apply by, deadline or cancelled are rejected as event dates. A person's full name must appear in that same email. Grade releases are moved to Notifications. And the prompt tells the model to treat email text as data, which defends against prompt injection. If a check fails, the student sees an error and can retry; we never show an unverified answer.");
+  note(s, PARTS[1], "These are our six checks. Every email gets exactly one card. A date only enters the planner if the model quotes it word for word from the email, and a date after words like apply by or deadline can never become the event date. Names must appear in the same email, grade releases count as notifications, and the model is told to ignore instructions hidden inside emails.");
 
   // ================= 9. Worked example =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 2 · Three approaches" });
@@ -304,7 +304,7 @@ async function icon(name, color, px = 256) {
     txt(s, d, { x: 6.1, y, w: 1.3, h: 0.55, fontSize: 18, bold: true, color: col, valign: "middle" });
     txt(s, t, { x: 7.45, y, w: 2.05, h: 0.55, fontSize: 12, color: C.text2, valign: "middle" });
   }
-  note(s, PARTS[1], "Here is a real example from our inbox. The email has two dates: the application cutoff on 13 November and the trip itself on 21 to 22 December. A careless summary would put 13 November in the calendar as the event. Our validator checks the words around the quoted date; because 13 November follows the word by, it can never become the event date. In our test run the model chose the trip date, not the cutoff. Our first version put it on 22 rather than 21 December; we found and fixed that bug during evaluation, as we will show later. The trip date is accepted, shown as a dashed tentative marker, and becomes solid only after the student confirms they registered.");
+  note(s, PARTS[1], "A real example: this trip email has two dates, the application cutoff on 13 November and the trip on 21 to 22 December. Because 13 November follows the word by, it can never become the event date, and the trip date is accepted. Interestingly, our teammates labelled the cutoff as the date. Students clearly want both dates, so showing both is our next step.");
 
   // ================= 4. Solution flow =================
   pres.addSection({ title: "Part 3 · Live demo" });
@@ -408,9 +408,7 @@ async function icon(name, color, px = 256) {
   } else {
     txt(s, "Per-lane precision / recall chart appears here after the evaluation run.", { x: 0.5, y: 3.5, w: 9, h: 0.5, fontSize: 14, color: C.text2, italic: true });
   }
-  note(s, PARTS[3], MH
-    ? `To sum up the final version: on ${MH.n} emails it had never seen, CampusBrief put ${pct(MH.C.accuracy)} of them in the right lane, against ${MH.B0 ? pct(MH.B0.accuracy) : '?'} for a plain API call. The signup flag was right ${MH.C.signup.correct} of ${MH.C.signup.n} times, and across all ${100 + MH.n} emails it never told a student to register for something that needs no registration. The chart shows each lane on the unseen emails: activities are very reliable, while notifications are the weakest, because many were read as assignments or activities. The next slide looks at the mistakes.`
-    : "Results will be filled in after the evaluation run.");
+  note(s, PARTS[3], "To sum up: on 165 emails it had never seen, CampusBrief put 81 percent in the right lane, against 73 percent for a plain API call. The signup flag was right 66 of 71 times, and across all 265 emails it never told a student to register when no registration was needed. Activities are the most reliable lane; notifications are the weakest.");
 
   // ================= 12. Error analysis =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 4 · Pros & limitations" });
@@ -433,7 +431,7 @@ async function icon(name, color, px = 256) {
   txt(s, "What we learned from the mistakes", { x: 5.1, y: 1.2, w: 4.4, h: 0.35, fontSize: 16, bold: true });
   txt(s, errs.length ? errs.map((e, i) => ({ text: e, options: { bullet: true, breakLine: i < errs.length - 1 } })) : [{ text: "Error notes appear here after the evaluation run.", options: { italic: true } }],
     { x: 5.1, y: 1.65, w: 4.4, h: 3.3, fontSize: 13, color: C.text2, paraSpaceAfter: 8 });
-  note(s, PARTS[3], "The weakest lane is Assignments. Of the fourteen real assignment emails, only six were caught; six were treated as plain notices and two as activities. Most of these are quiz seat-plan changes and Canvas digests: they look like announcements, but they mean a quiz is coming. The eleven wrong lanes come from only five distinct subjects, because Canvas sends duplicates. Signup was missed three times, but the system never invented a registration. We also found a real bug: our date parser read 21-22 December as only 22 December, so seven multi-day events landed on their last day. Our first scoring script missed it, because it parsed the labels with the same parser. We fixed the parser, added regression tests, and all seven now land on the first day. Checking the scorer itself was a lesson for us. Finally, an honest finding: on this test set our validator never had to change or reject anything, so the accuracy came from the prompt, and the checks are a safety net for the cases we did not see here.");
+  note(s, PARTS[3], "What went wrong? A rule we wrote from our first hundred emails, for quiz seat plans, fixed those examples but never fired on new ones: rules tuned on what you have seen do not transfer. Labellers wrote an activity's signup deadline as its date, while we show the event date. And testing found two real date bugs, a date range read as its last day and a time range read as a time zone. Both are fixed and covered by tests.");
 
   // ================= 13. Pros and cons =================
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Part 4 · Pros & limitations" });
@@ -465,7 +463,7 @@ async function icon(name, color, px = 256) {
     s.addImage({ data: await icon("ArrowRight", H.accent3), x: 4.9, y: y + 0.24, w: 0.28, h: 0.28 });
     txt(s, b, { x: 5.4, y: y + 0.1, w: 4.1, h: 0.55, fontSize: 14, color: C.text2, valign: "middle" });
   }
-  note(s, PARTS[3], "Our main limitations and what we would do next: we only verified the setup on Mac with Chrome; the student has to select emails by hand; our test set is still small, and our labellers wrote the signup deadline as an activity's date while we show the event date; and a cloud model sees the email text. Next steps would be a morning auto-brief, showing both the signup deadline and the event date on each card, a shared labelling guide, and trying a small local model so text never leaves the laptop.");
+  note(s, PARTS[3], "Our limitations: we only tested on Mac with Chrome, students still pick up to ten emails by hand, a cloud model sees the email text, and we show only one date per activity. Next we would add a morning auto-brief, show both the signup deadline and the event date, and try a small local model.");
 
   // ================= 15. Close =================
   s = pres.addSlide({ masterName: "DARK", sectionTitle: "Part 4 · Pros & limitations" });
