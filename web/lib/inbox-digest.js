@@ -5,7 +5,7 @@ export const TEXT_LIMIT = 3000;
 export function digestInput(messages) {
  if(!Array.isArray(messages)||!messages.length||messages.length>LIMIT)throw Error('A brief requires 1 to 10 messages.');
  return messages.map((m,i)=>{
-  if(typeof m.subject!=='string'||typeof m.body!=='string'||!Number.isFinite(Date.parse(m.at)))throw Error('Invalid message data.');
+  if(typeof m.subject!=='string'||typeof m.body!=='string'||(m.at!==null&&(typeof m.at!=='string'||!Number.isFinite(Date.parse(m.at)))))throw Error('Invalid message data.');
   return {id:i+1,subject:m.subject.slice(0,500),body:m.body.slice(0,TEXT_LIMIT),at:m.at,limited:!!m.limited||m.body.length>TEXT_LIMIT};
  });
 }
@@ -20,6 +20,7 @@ export function digestPayload(messages) {
   'Paraphrase each card in one short sentence. Use a short distinctive title. If only a disclaimer is readable, rely on the subject and state what is unknown. Never invent a requirement, deadline, registration or personal sender.',
   'Invitations and announcements of specific activities, including free walk-in events, open performances and postponed or cancelled sessions, belong in activity. Classify the purpose independently of whether registration is offered.',
   'Keep each card independent. Address the reader directly; omit personal names unless essential and written exactly in that one source. Never infer an addressee or gender. For titles and summaries prefer short action wording using the source vocabulary. Include the action and any relevant deadline, time or uncertainty. evidenceQuote must copy a short contiguous source passage supporting the main action, including its date where supplied.',
+  'A null message timestamp means it is unavailable. Do not replace it with today or infer a year or relative deadline from it. Preserve the source wording and uncertainty; explicit dates in the email may still be used.',
   'Keep the overview action-oriented. Do not introduce names or counts not supported by the messages.',
   'Set registration true only for activities with an explicit signup invitation in the source. Opening a message does not confirm registration.',
   'For an activity copy the actual event date (not the signup deadline); for assignments copy the exam date or due date. dateQuote must be a short exact substring of the subject or body containing that date and time when present. For ambiguous, cancelled or multiple competing dates return null. If the event date is pending, return null even if there is a firm signup cutoff. Never use the received date as the event date.'

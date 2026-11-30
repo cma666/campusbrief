@@ -67,11 +67,12 @@ async function refresh(){
  if(busy)return;
  const turn=++version;busy=true;messages=[];brief=null;draw();message('Reading your Outlook selection…');
  try{
-  const task=pendingRead.then(()=>turn===version?readSelection(office):[]);
+  const task=pendingRead.then(()=>turn===version?readSelection(office,text=>{if(turn===version)message(text);}):[]);
   pendingRead=task.catch(()=>{});
   const next=await task;if(turn!==version)return;
   messages=next;
-  if(!auto){message(next.length+' selected · AI is off');return;}
+  const dateNotice=next.some(m=>m.at===null)?' · Some message dates are unavailable; check relative dates.':'';
+  if(!auto){message(next.length+' selected · AI is off'+dateNotice);return;}
   const input=digestInput(next),key=JSON.stringify(input);
   if(cache?.key===key)brief=cache.value;
   else{
@@ -94,7 +95,7 @@ async function refresh(){
    }
    storeSetting('registered',[...remaining]);saved=planner.all();
   }
-  message(next.length+' selected · AI brief ready');
+  message(next.length+' selected · AI brief ready'+dateNotice);
  }catch(e){if(turn===version)message(e.message);}
  finally{if(turn===version){busy=false;draw();}}
 }

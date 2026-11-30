@@ -2,7 +2,7 @@
 
 GE2340 (Artificial Intelligence: Past, Present, and Future) course project, Group 13.
 
-CampusBrief is an Outlook on the web add-in. You select up to 10 school emails, and a large language model (DeepSeek) writes a short brief that sorts each email into Notifications, Activities, Assignments or Personal. Our own code then checks every card against the original email, so a date only reaches the built-in planner if it is quoted word for word from that email.
+CampusBrief is an Outlook on the web add-in. You select up to 10 school emails, and a large language model (DeepSeek) writes a short brief that sorts each email into Notifications, Activities, Assignments or Personal. Our own code then checks every card against the original email, so automatically extracted dates must be supported by that email. Students can also check the original message and enter a date manually before saving a task.
 
 ## Layout
 
@@ -17,6 +17,15 @@ CampusBrief is an Outlook on the web add-in. You select up to 10 school emails, 
 ## Install and use
 
 See `README.txt` (student guide) and `INSTALL.md`. Short version: Node.js 20+, run `bash Start_CampusBrief.command`, enter your own DeepSeek key at the hidden prompt, then sideload `CampusBrief-Selection-Brief-EN.xml` in Outlook on the web.
+
+## Outlook selection repair (30 November 2026)
+
+- Missing message timestamps no longer stop the whole selected-email brief. The reader tries the email's Date header, then retains the message with an unknown timestamp if no valid date is available.
+- Without a message timestamp, relative dates and dates without a year remain unresolved. Explicit dates with a year can still be checked against the email. The UI warns students to review uncertain dates.
+- Reading progress and timeout errors make stalled Outlook requests visible. The existing selection check still rejects a batch if the selected messages change during reading.
+- Regression tests cover missing timestamps, header failures, a ten-message batch, explicit date/time evidence, and the local HTTP brief path. The HTTP tests use a stubbed provider; they do not call DeepSeek.
+
+To update an existing installation, replace the application files with the latest download, keep your own local `certs/` folder, restart the local service, and reopen the Outlook pane. The manifest and port are unchanged, so this repair does not require reinstalling the Outlook add-in. Never share your configured folder or API key.
 
 ## Evaluation
 

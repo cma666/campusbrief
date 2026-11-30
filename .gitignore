@@ -17,3 +17,8 @@ node_modules
 
 # Report kit holds student IDs and emails; share it via Overleaf, not the public repo.
 report/
+
+# macOS metadata and local repair copies
+._*
+repair-backup*/
+*.before-*.js

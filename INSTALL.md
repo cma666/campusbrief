@@ -1,6 +1,6 @@
-# CampusBrief 5.4.1 installation
+# CampusBrief installation
 
-This is the installation-only package. It contains the English Outlook add-in and its local service. No evaluation workbook or guide PDF is included. The application source is unchanged from release 5.4.1.
+This repository contains the English Outlook add-in, its local service, tests, evaluation scripts and presentation files. Private evaluation emails are not included. The 30 November 2026 update includes the Outlook selection and missing-timestamp repair described in README.md.
 
 ## Task for an installation assistant
 
@@ -59,9 +59,9 @@ Reference: https://learn.microsoft.com/en-us/office/dev/add-ins/outlook/sideload
 
 The owner chooses 1-10 individual messages suitable for this test. Switch from grouped conversations if necessary. They do not need to download email files.
 
-Open **CampusBrief Selection Brief** from Outlook's selected-message actions or Apps menu. Confirm the footer shows **CampusBrief 5.4.1**.
+Open **CampusBrief Selection Brief** from Outlook's selected-message actions or Apps menu. Confirm that the pane connects to Outlook and shows the selected messages. The existing footer version remains 5.4.1; the repair is identified by the 30 November 2026 update in README.md.
 
-Before enabling AI, explain that selected subjects, received timestamps and up to 3,000 body characters per message will be sent to DeepSeek, charged to the owner's key. No attachments are read. Obtain the owner's agreement for this transfer; then use **Allow and generate AI brief**.
+Before enabling AI, explain that selected subjects, available message timestamps and up to 3,000 body characters per message will be sent to DeepSeek, charged to the owner's key. No attachments are read. Obtain the owner's agreement for this transfer; then use **Allow and generate AI brief**.
 
 Confirm an actual brief appears, including an overview and one card per selected source across Notifications, Activities, Assignments and Personal. Check that an original-message link points to the matching email. The helper page, a cached display or a UI preview alone does not establish successful fresh generation.
 
@@ -77,4 +77,4 @@ Do not register for activities, send/delete emails, or add planner items merely 
 
 Conclude with a short checklist distinguishing: runtime ready; local HTTPS verified; Outlook add-in installed; API configured; actual AI brief verified. For anything unverified, say what remains and the exact observed error. Include the installation folder and how to restart. Do not claim success based only on a running server.
 
-Only redistribute the original ZIP. Do not share a configured folder containing certificates or personal information.
+Redistribute a clean download of the repository. Do not share a configured folder containing certificates or personal information.

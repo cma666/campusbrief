@@ -17,7 +17,8 @@ const monthPattern='January|February|March|April|May|June|July|August|September|
 const monthNumber=name=>monthNames.findIndex(m=>m.startsWith(name.toLowerCase().replace('.','').slice(0,3)))+1;
 // Keep source order and uncertainty metadata. Dates with an inferred year never become deadlines automatically.
 export function dateMentions(text,sent){
- const found=[],year=hkDate(new Date(sent)).slice(0,4);
+ const base=sent?new Date(sent):null,hasBase=base!==null&&Number.isFinite(+base);
+ const found=[],year=hasBase?hkDate(base).slice(0,4):null;
  const push=(m,date,explicitYear=true)=>found.push({start:m.index,end:m.index+m[0].length,text:m[0],date,explicitYear});
  for(const m of text.matchAll(/\b(20\d\d-\d{2}-\d{2})(?=$|T|\W)/g))push(m,m[1]);
  // Same-month ranges ("21-22 December 2026") start on the first day. The whole span is
@@ -29,12 +30,13 @@ export function dateMentions(text,sent){
  }
  for(const m of text.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${monthPattern})\\.?(?:[ ,]+(20\\d\\d))?\\b`,'gi')))push(m,`${m[3]||year}-${pad(monthNumber(m[2]))}-${pad(m[1])}`,!!m[3]);
  for(const m of text.matchAll(new RegExp(`\\b(${monthPattern})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:[ ,]+(20\\d\\d))?\\b`,'gi')))push(m,`${m[3]||year}-${pad(monthNumber(m[1]))}-${pad(m[2])}`,!!m[3]);
- for(const m of text.matchAll(/\b(today|tomorrow)\b/gi)){const d=new Date(sent);if(m[1].toLowerCase()==='tomorrow')d.setTime(d.getTime()+86400000);push(m,hkDate(d));}
+ for(const m of text.matchAll(/\b(today|tomorrow)\b/gi)){if(!hasBase){push(m,null,false);continue;}const d=new Date(base);if(m[1].toLowerCase()==='tomorrow')d.setTime(d.getTime()+86400000);push(m,hkDate(d));}
  const out=[];
  for(const f of found.sort((a,b)=>a.start-b.start)){
   if(out.some(x=>f.start<x.end&&f.end>x.start))continue;
   const result={...f,value:null,problem:null};
   try{
+   if(!hasBase&&!f.explicitYear)throw new Error('Message date unavailable. Confirm this date manually.');
    normalizeDeadline(f.date);const tail=text.slice(f.end);
    const time=tail.match(/^[\s,]*(?:\((?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)\)\s*)?(?:at\s+|T)?(?:(\d{1,2}):(\d{2})(?:\s*(a\.?m\.?|p\.?m\.?))?|(\d{1,2})\s*(a\.?m\.?|p\.?m\.?)|\b(noon|midnight))\b/i);
    let value=f.date;
@@ -71,6 +73,7 @@ export function parseDates(text,sent){return [...new Set(dateMentions(text,sent)
 
 // Relative weekday interpretation is offered for review, never auto-assigned.
 export function weekdaySuggestions(text,sent){
+ if(!sent||!Number.isFinite(+new Date(sent)))return [];
  const days=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
  const base=new Date(hkDate(new Date(sent))+'T00:00:00Z'),out=[];
  for(const m of text.matchAll(/\b(this|coming) (Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/gi)){
